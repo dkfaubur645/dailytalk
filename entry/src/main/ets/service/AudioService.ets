@@ -153,22 +153,23 @@ export class AudioService {
       this.playbackFd = -1;
     }
   }
-  private sweepStaleRecordings(filesDir: string): void {
+  private async sweepStaleRecordings(filesDir: string): Promise<void> {
     try {
-      const names = fileIo.listFileSync(filesDir);
+      const names: string[] = await fileIo.listFile(filesDir);
       for (const name of names) {
         if (name.startsWith('practice-') && name.endsWith('.m4a')) {
-          try { fileIo.unlinkSync(filesDir + '/' + name); } catch (_) {}
+          try { await fileIo.unlink(filesDir + '/' + name); } catch (_) {}
         }
       }
     } catch (error) { console.error('Recording sweep failed: ' + String(error)); }
   }
   async start(context: common.UIAbilityContext): Promise<string> {
     await this.deleteRecording();
-    this.sweepStaleRecordings(context.filesDir);
-    this.recordingFile = context.filesDir + '/practice-' + Date.now() + '.m4a';
-    const file = fileIo.openSync(this.recordingFile,
+    await this.sweepStaleRecordings(context.filesDir);
+    const recordingFile: string = context.filesDir + '/practice-' + Date.now() + '.m4a';
+    const file: fileIo.File = await fileIo.open(recordingFile,
       fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
+    this.recordingFile = recordingFile;
     this.fd = file.fd;
     try {
       this.recorder = await media.createAVRecorder();
@@ -256,8 +257,9 @@ export class AudioService {
     }
     this.closePlaybackFd();
     if (this.recordingFile) {
-      try { fileIo.unlinkSync(this.recordingFile); } catch (_) {}
+      const recordingFile: string = this.recordingFile;
       this.recordingFile = '';
+      try { await fileIo.unlink(recordingFile); } catch (_) {}
     }
   }
   hasRecording(): boolean { return this.recordingFile.length > 0; }

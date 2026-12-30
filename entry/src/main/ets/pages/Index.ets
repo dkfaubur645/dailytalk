@@ -126,6 +126,7 @@ struct Index {
   @State confirmClear: boolean = false;
   private progressMap: Record<string, WordProgress> = {};
   private allLogs: PlanLog[] = [];
+  private recordingBusy: boolean = false;
   private audio: AudioService = new AudioService();
   private tabs: string[] = ['今日', '资源', '进度', '我的'];
 
@@ -689,6 +690,8 @@ struct Index {
     } catch (error) { this.audioMessage = '保存打卡失败：' + String(error); }
   }
   private async recordAction(): Promise<void> {
+    if (this.recordingBusy) return;
+    this.recordingBusy = true;
     try {
       if (this.isRecording) {
         await this.audio.stop(); this.isRecording = false; this.hasRecording = true;
@@ -701,6 +704,7 @@ struct Index {
         this.isRecording = true; this.hasRecording = false; this.audioMessage = '正在录音';
       }
     } catch (error) { this.isRecording = false; this.audioMessage = '录音失败：' + String(error); }
+    finally { this.recordingBusy = false; }
   }
   private filteredResources(): ResourceRecord[] {
     const query = this.resourceSearch.toLowerCase();
